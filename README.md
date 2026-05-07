@@ -1,130 +1,130 @@
-# Task Management API — Spring Boot + JWT + Docker + CI/CD
+# Task Management API
 
-A secure REST API built with **Java 17 + Spring Boot 3** implementing JWT authentication,
-unit testing, Docker containerization, and a GitHub Actions CI/CD pipeline.
+A secure REST API built with **Java 17** and **Spring Boot 3**. It implements stateless JWT authentication, in-memory CRUD operations for task management, and includes a full Dockerization and CI/CD workflow via GitHub Actions.
 
 ---
 
-## 📁 Project Structure
+## Quickstart
 
-```
-task-api/
-├── src/
-│   ├── main/java/com/example/taskapi/
-│   │   ├── TaskApiApplication.java        # Entry point
-│   │   ├── config/
-│   │   │   ├── JwtUtil.java               # JWT generation & validation
-│   │   │   └── SecurityConfig.java        # Spring Security configuration
-│   │   ├── controller/
-│   │   │   ├── AuthController.java        # POST /api/auth/login  (public)
-│   │   │   ├── TaskController.java        # CRUD /api/tasks       (protected)
-│   │   │   └── HealthController.java      # GET  /api/health      (public)
-│   │   ├── filter/
-│   │   │   └── JwtAuthFilter.java         # Intercepts & validates JWT on each request
-│   │   ├── model/
-│   │   │   ├── Task.java
-│   │   │   ├── LoginRequest.java
-│   │   │   └── LoginResponse.java
-│   │   └── service/
-│   │       └── TaskService.java           # In-memory task store
-│   └── test/java/com/example/taskapi/
-│       └── TaskApiTests.java              # Unit tests
-├── .github/workflows/ci.yml              # GitHub Actions CI/CD
-├── Dockerfile                             # Multi-stage Docker build
-├── docker-compose.yml                     # Local Docker deployment
-└── pom.xml
+### Prerequisites
+
+- [Docker](https://www.docker.com/products/docker-desktop) & Docker Compose
+- Java 17 (if running from source)
+- Maven 3.9+ (if running from source)
+
+### Run with Docker (Recommended)
+
+The fastest way to spin up the API is using the included Docker Compose configuration.
+
+```bash
+docker-compose up --build
 ```
 
----
+The API will be available at **http://localhost:8080**.
 
-## 🔗 API Endpoints
+### Run from Source
 
-| Method | Endpoint             | Auth Required | Description          |
-|--------|----------------------|---------------|----------------------|
-| GET    | `/api/health`        | ❌ No          | Health check         |
-| POST   | `/api/auth/login`    | ❌ No          | Login, returns JWT   |
-| GET    | `/api/tasks`         | ✅ JWT         | Get all tasks        |
-| POST   | `/api/tasks`         | ✅ JWT         | Create a new task    |
-| GET    | `/api/tasks/{id}`    | ✅ JWT         | Get task by ID       |
-| PUT    | `/api/tasks/{id}`    | ✅ JWT         | Update task          |
-| DELETE | `/api/tasks/{id}`    | ✅ JWT         | Delete task          |
+To compile and run the application locally without Docker:
 
----
-
-## 🚀 Running Locally
-
-### Option 1 — Maven (requires Java 17)
 ```bash
 mvn clean package
 java -jar target/task-api-0.0.1-SNAPSHOT.jar
 ```
 
-### Option 2 — Docker Compose (recommended)
+---
+
+## Authentication
+
+The API uses **JSON Web Tokens (JWT)** for route protection. You must obtain a token by authenticating against the `/api/auth/login` endpoint before accessing the Task routes.
+
+**Demo Credentials:**
+
+| Username | Password    |
+|----------|-------------|
+| admin    | password123 |
+| user     | secret      |
+
+**Requesting a Token:**
+
 ```bash
-docker-compose up --build
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin", "password":"password123"}'
 ```
-API is available at http://localhost:8080
+
+Pass the returned token in the `Authorization` header for subsequent requests:
+
+```
+Authorization: Bearer <your_jwt_token>
+```
 
 ---
 
-## 🧪 Running Tests
-```bash
-mvn test
-```
+## API Reference
 
----
+### Public Routes
 
-## 📬 Testing with Postman
+| Method | Endpoint        | Description                                      |
+|--------|-----------------|--------------------------------------------------|
+| GET    | `/api/health`   | Returns the health status and uptime of the service. |
+| POST   | `/api/auth/login` | Authenticates a user and returns a JWT token.  |
 
-### Step 1 — Health check (no auth)
-```
-GET http://localhost:8080/api/health
-```
+### Protected Routes (Requires JWT)
 
-### Step 2 — Login to get token
-```
-POST http://localhost:8080/api/auth/login
-Content-Type: application/json
+| Method | Endpoint          | Description                          |
+|--------|-------------------|--------------------------------------|
+| GET    | `/api/tasks`      | Retrieves all tasks.                 |
+| GET    | `/api/tasks/{id}` | Retrieves a specific task by its ID. |
+| POST   | `/api/tasks`      | Creates a new task.                  |
+| PUT    | `/api/tasks/{id}` | Updates an existing task.            |
+| DELETE | `/api/tasks/{id}` | Deletes a task from the system.      |
 
+**Example Task Creation Payload:**
+
+```json
 {
-  "username": "admin",
-  "password": "password123"
-}
-```
-Copy the `token` from the response.
-
-### Step 3 — Use token to access protected route
-```
-GET http://localhost:8080/api/tasks
-Authorization: Bearer <your-token-here>
-```
-
-### Step 4 — Create a task
-```
-POST http://localhost:8080/api/tasks
-Authorization: Bearer <your-token-here>
-Content-Type: application/json
-
-{
-  "title": "New Task",
-  "description": "Created via Postman",
+  "title": "Review PR",
+  "description": "Review the dependency update pull request",
   "completed": false
 }
 ```
 
 ---
 
-## 🐳 Docker Hub Push Setup (CI/CD)
+## Testing
 
-Add these secrets to your GitHub repository (Settings → Secrets):
-- `DOCKERHUB_USERNAME` — your Docker Hub username
-- `DOCKERHUB_TOKEN` — your Docker Hub access token
+The project includes a suite of unit and integration tests covering security configuration, JWT validation, and controller logic.
+
+To execute the test suite:
+
+```bash
+mvn test
+```
 
 ---
 
-## 👤 Demo Users
+## CI/CD Pipeline
 
-| Username | Password    |
-|----------|-------------|
-| admin    | password123 |
-| user     | secret      |
+This project includes a GitHub Actions workflow (`.github/workflows/ci.yml`). On every push to the `main` branch, the pipeline will:
+
+1. Set up the Java 17 environment.
+2. Build the project and execute all Maven tests.
+3. Build the multi-stage Docker image.
+4. Push the image to Docker Hub.
+
+> **Note for Forking/Cloning:** To enable the Docker Hub push step in your own repository, you must configure the following Repository Secrets in GitHub:
+> - `DOCKERHUB_USERNAME`
+> - `DOCKERHUB_TOKEN`
+
+---
+
+## Project Structure
+
+```
+src/main/java/com/example/taskapi/
+├── config/         # SecurityFilterChain and JWT utility classes
+├── controller/     # REST endpoint definitions
+├── filter/         # OncePerRequestFilter for JWT interception
+├── model/          # POJOs for Tasks and Auth payloads
+└── service/        # Business logic and in-memory data store
+```
