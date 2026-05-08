@@ -36,7 +36,7 @@ java -jar target/task-api-0.0.1-SNAPSHOT.jar
 ## Authentication
 
 The API uses **JSON Web Tokens (JWT)** for route protection. You must obtain a token by authenticating against the `/api/auth/login` endpoint before accessing the Task routes.
-
+     
 **Demo Credentials:**
 
 | Username | Password    |
